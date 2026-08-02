@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   clearCheckoutAttempt,
+  confirmAnnualCheckout,
   consumeTrialQuestion,
   currentAccount,
   loadExamHistory,
@@ -376,7 +377,9 @@ function AccessScreen({ account, onActivated, onLogout }) {
   const trialCompleted = account.trialCompleted;
 
   useEffect(() => {
-    const payment = new URLSearchParams(window.location.search).get("payment");
+    const query = new URLSearchParams(window.location.search);
+    const payment = query.get("payment");
+    const sessionId = query.get("session_id");
     if (!payment) {
       clearCheckoutAttempt();
       return undefined;
@@ -397,7 +400,9 @@ function AccessScreen({ account, onActivated, onLogout }) {
     const check = async () => {
       attempts += 1;
       try {
-        const nextAccount = await refreshAccountAccess();
+        const nextAccount = attempts === 1
+          ? await confirmAnnualCheckout(sessionId)
+          : await refreshAccountAccess();
         if (!active) return;
         if (nextAccount?.hasAccess) {
           clearCheckoutAttempt();
@@ -413,7 +418,7 @@ function AccessScreen({ account, onActivated, onLogout }) {
       } else if (active) {
         setBusy("");
         setNotice("");
-        setError("Die Zahlung wurde bestätigt, aber die Freischaltung braucht noch etwas Zeit. Bitte lade die Seite in einer Minute erneut.");
+        setError("Die Zahlung wurde bestätigt, aber noch nicht deinem Konto zugeordnet. Du benötigst keinen Freischaltcode. Nutze bitte unten „Zahlung erneut prüfen“.");
       }
     };
 
@@ -455,6 +460,28 @@ function AccessScreen({ account, onActivated, onLogout }) {
     }
   }
 
+  async function recheckPurchase() {
+    setBusy("reconcile");
+    setError("");
+    setNotice("Deine letzte Bestellung wird direkt bei Stripe geprüft …");
+    try {
+      const nextAccount = await confirmAnnualCheckout();
+      if (!nextAccount?.hasAccess) {
+        setNotice("");
+        setError("Für dieses Lernkonto wurde noch keine bezahlte Bestellung gefunden. Falls du gerade erst bezahlt hast, versuche es bitte in einer Minute erneut.");
+        return;
+      }
+      clearCheckoutAttempt();
+      setNotice(`Der Jahreszugang ist bis zum ${formatAccessDate(nextAccount.accessExpiresAt)} freigeschaltet.`);
+      onActivated(nextAccount);
+    } catch (caught) {
+      setNotice("");
+      setError(caught.message || "Die Zahlung konnte gerade nicht geprüft werden.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   return (
     <main className="access-shell">
       <header className="access-topbar">
@@ -473,7 +500,17 @@ function AccessScreen({ account, onActivated, onLogout }) {
         {isExpired && <p className="access-previous-date">Bisher freigeschaltet bis <strong>{formatAccessDate(account.accessExpiresAt)}</strong></p>}
       </section>
 
-      <section className="access-options">
+      {busy === "payment" && (
+        <section className="payment-confirmation-card" aria-live="polite">
+          <span className="payment-confirmation-spinner" aria-hidden="true">✓</span>
+          <div>
+            <strong>Zahlung erfolgreich</strong>
+            <p>Dein Jahreszugang wird automatisch diesem Lernkonto zugeordnet. Ein Freischaltcode ist dafür nicht erforderlich.</p>
+          </div>
+        </section>
+      )}
+
+      <section className={`access-options ${busy === "payment" ? "access-options--waiting" : ""}`.trim()}>
         <article className="access-option access-option--purchase">
           <span className="access-badge">Jahreszugang</span>
           <h2>365 Tage vollständig lernen</h2>
@@ -493,6 +530,9 @@ function AccessScreen({ account, onActivated, onLogout }) {
             <span>→</span>
           </button>
           <small>Die Zahlung wird sicher über Stripe abgewickelt.</small>
+          <button className="payment-recheck-button" type="button" disabled={Boolean(busy)} onClick={recheckPurchase}>
+            {busy === "reconcile" ? "Zahlung wird geprüft …" : "Bereits bezahlt? Zahlung erneut prüfen"}
+          </button>
         </article>
 
         <article className="access-option">
