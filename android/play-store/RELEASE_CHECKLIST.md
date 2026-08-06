@@ -16,8 +16,8 @@
 - [ ] Inhaberangabe zwischen D-U-N-S, Gewerbeanmeldung, Google-Zahlungsprofil,
       Impressum und Datenschutzerklärung abgleichen
 - [x] Felix Pröller als Anbieter im Impressum bestätigt
-- [ ] Verantwortlichen in Datenschutzerklärung, AGB und Widerrufsbelehrung
-      auf rechtliche Konsistenz mit Felix Pröller prüfen
+- [x] Felix Pröller als Verantwortlichen in Datenschutzerklärung, AGB und
+      Widerrufsbelehrung eingetragen
 - [ ] Kontolöschseite und Datenschutzerklärung auf die Android-App beziehen
 
 ## Android-App

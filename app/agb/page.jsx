@@ -7,7 +7,7 @@ export default function AgbPage() {
     <LegalPage title="Allgemeine Geschäftsbedingungen" intro="Bedingungen für die Nutzung der Angelschule Bayern – PrüfungsApp.">
       <section>
         <h2>1. Anbieter und Geltungsbereich</h2>
-        <p>Diese Allgemeinen Geschäftsbedingungen gelten für die Nutzung der Angelschule Bayern – PrüfungsApp durch Verbraucher. Anbieter ist Herbert Maier, Angelschule Bayern, Heckenweg 8, 83370 Seeon. Abweichende Bedingungen gelten nur, wenn wir ihnen ausdrücklich zugestimmt haben.</p>
+        <p>Diese Allgemeinen Geschäftsbedingungen gelten für die Nutzung der Angelschule Bayern – PrüfungsApp durch Verbraucher. Anbieter ist Felix Pröller, Angelschule Bayern, Heckenweg 8, 83370 Seeon. Abweichende Bedingungen gelten nur, wenn wir ihnen ausdrücklich zugestimmt haben.</p>
       </section>
 
       <section>
