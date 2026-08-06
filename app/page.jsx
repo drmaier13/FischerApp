@@ -375,6 +375,15 @@ function AccessScreen({ account, onActivated, onLogout }) {
   const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "1";
   const isExpired = account.accessExpired;
   const trialCompleted = account.trialCompleted;
+  const [isAndroidApp, setIsAndroidApp] = useState(false);
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    setIsAndroidApp(
+      /\bFischerKlarAndroid\//.test(window.navigator.userAgent)
+      || query.get("platform") === "android",
+    );
+  }, []);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -482,6 +491,27 @@ function AccessScreen({ account, onActivated, onLogout }) {
     }
   }
 
+  async function recheckAndroidAccess() {
+    setBusy("android-reconcile");
+    setError("");
+    setNotice("Dein Lernkonto wird erneut geprüft …");
+    try {
+      const nextAccount = await refreshAccountAccess();
+      if (!nextAccount?.hasAccess) {
+        setNotice("");
+        setError("Für dieses Lernkonto ist noch kein Jahreszugang freigeschaltet. Wenn du gerade auf unserer Website bezahlt hast, versuche es bitte in einer Minute erneut.");
+        return;
+      }
+      setNotice(`Der Jahreszugang ist bis zum ${formatAccessDate(nextAccount.accessExpiresAt)} freigeschaltet.`);
+      onActivated(nextAccount);
+    } catch (caught) {
+      setNotice("");
+      setError(caught.message || "Der Zugang konnte gerade nicht geprüft werden.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   return (
     <main className="access-shell">
       <header className="access-topbar">
@@ -511,6 +541,19 @@ function AccessScreen({ account, onActivated, onLogout }) {
       )}
 
       <section className={`access-options ${busy === "payment" ? "access-options--waiting" : ""}`.trim()}>
+        {isAndroidApp ? (
+          <article className="access-option access-option--purchase">
+            <span className="access-badge">Jahreszugang</span>
+            <h2>Zugang über unsere Website</h2>
+            {priceLabel && <strong className="access-price">{priceLabel}</strong>}
+            <p>Öffne außerhalb dieser App die Website <strong>angelschule.bayern/app</strong> und melde dich dort mit demselben Lernkonto an. Nach dem Kauf über Stripe wird dein Zugang hier automatisch erkannt.</p>
+            <button className="primary-button full-button" type="button" disabled={Boolean(busy)} onClick={recheckAndroidAccess}>
+              {busy === "android-reconcile" ? "Zugang wird geprüft …" : "Zugang erneut prüfen"}
+              <span>→</span>
+            </button>
+            <small>In dieser App selbst findet kein Kauf statt.</small>
+          </article>
+        ) : (
         <article className="access-option access-option--purchase">
           <span className="access-badge">Jahreszugang</span>
           <h2>365 Tage vollständig lernen</h2>
@@ -534,6 +577,7 @@ function AccessScreen({ account, onActivated, onLogout }) {
             {busy === "reconcile" ? "Zahlung wird geprüft …" : "Bereits bezahlt? Zahlung erneut prüfen"}
           </button>
         </article>
+        )}
 
         <article className="access-option">
           <span className="access-badge access-badge--mint">Freischaltcode</span>

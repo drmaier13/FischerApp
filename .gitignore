@@ -14,3 +14,8 @@ extracted/
 .site-git/
 fischerklar-sites-build.tar.gz
 supabase/.temp/
+android/.gradle/
+android/local.properties
+android/**/build/
+android/*.jks
+android/*.keystore
