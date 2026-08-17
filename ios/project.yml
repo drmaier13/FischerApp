@@ -1,0 +1,34 @@
+name: FischerpruefungBayern
+options:
+  minimumXcodeGenVersion: 2.40.0
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: 24H3NFT82C
+    SWIFT_VERSION: 5.10
+    CODE_SIGN_STYLE: Automatic
+targets:
+  FischerpruefungBayern:
+    type: application
+    platform: iOS
+    sources:
+      - path: FischerpruefungBayern
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.angelschule.bayern.fischerpruefung
+        PRODUCT_NAME: Fischerprüfung Bayern
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Fischerprüfung Bayern
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        SUPPORTS_MACCATALYST: NO
+    scheme:
+      gatherCoverageData: false

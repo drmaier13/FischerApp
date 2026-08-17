@@ -6,6 +6,7 @@ import {
   confirmAnnualCheckout,
   consumeTrialQuestion,
   currentAccount,
+  deleteCurrentAccount,
   loadExamHistory,
   loadLearningState,
   loginAccount,
@@ -19,6 +20,7 @@ import {
   startAnnualCheckout,
   subscribeToAccount,
   updateAccountPassword,
+  verifyApplePurchase,
 } from "@/lib/local-account";
 import { appPath } from "@/lib/app-path";
 
@@ -375,15 +377,71 @@ function AccessScreen({ account, onActivated, onLogout }) {
   const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "1";
   const isExpired = account.accessExpired;
   const trialCompleted = account.trialCompleted;
-  const [isAndroidApp, setIsAndroidApp] = useState(false);
+  const [appPlatform, setAppPlatform] = useState("");
+  const [applePrice, setApplePrice] = useState("");
+
+  function sendIOSMessage(action, detail = {}) {
+    const bridge = window.webkit?.messageHandlers?.fischerPurchase;
+    if (!bridge) {
+      setError("Die Apple-Kaufabwicklung ist gerade nicht verfügbar. Bitte starte die App neu.");
+      return false;
+    }
+    bridge.postMessage({ action, ...detail });
+    return true;
+  }
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    setIsAndroidApp(
-      /\bFischerKlarAndroid\//.test(window.navigator.userAgent)
-      || query.get("platform") === "android",
-    );
+    if (/\bFischerKlarIOS\//.test(window.navigator.userAgent) || query.get("platform") === "ios") {
+      setAppPlatform("ios");
+    } else if (/\bFischerKlarAndroid\//.test(window.navigator.userAgent) || query.get("platform") === "android") {
+      setAppPlatform("android");
+    }
   }, []);
+
+  useEffect(() => {
+    if (appPlatform !== "ios") return undefined;
+
+    const productHandler = (event) => {
+      if (event.detail?.price) setApplePrice(event.detail.price);
+    };
+    const purchaseHandler = async (event) => {
+      const detail = event.detail || {};
+      if (detail.userId && detail.userId.toLowerCase() !== account.id.toLowerCase()) return;
+      if (detail.status === "cancelled") {
+        setBusy("");
+        setNotice("Der Kauf wurde nicht abgeschlossen. Dein Konto bleibt unverändert.");
+        return;
+      }
+      if (detail.status === "error") {
+        setBusy("");
+        setError(detail.message || "Der Apple-Kauf konnte nicht abgeschlossen werden.");
+        return;
+      }
+      if (!detail.signedTransaction) return;
+
+      setBusy("apple-confirm");
+      setError("");
+      setNotice("Apple hat den Kauf bestätigt. Dein Jahreszugang wird freigeschaltet …");
+      try {
+        const nextAccount = await verifyApplePurchase(detail.signedTransaction);
+        onActivated(nextAccount);
+      } catch (caught) {
+        setNotice("");
+        setError(caught.message || "Der Apple-Kauf konnte nicht deinem Lernkonto zugeordnet werden.");
+      } finally {
+        setBusy("");
+      }
+    };
+
+    window.addEventListener("fischer:apple-product", productHandler);
+    window.addEventListener("fischer:apple-purchase-result", purchaseHandler);
+    sendIOSMessage("productInfo");
+    return () => {
+      window.removeEventListener("fischer:apple-product", productHandler);
+      window.removeEventListener("fischer:apple-purchase-result", purchaseHandler);
+    };
+  }, [account.id, appPlatform, onActivated]);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -512,6 +570,20 @@ function AccessScreen({ account, onActivated, onLogout }) {
     }
   }
 
+  function purchaseWithApple() {
+    setBusy("apple-purchase");
+    setError("");
+    setNotice("");
+    if (!sendIOSMessage("purchaseAnnualAccess", { userId: account.id })) setBusy("");
+  }
+
+  function restoreApplePurchase() {
+    setBusy("apple-restore");
+    setError("");
+    setNotice("Deine früheren Apple-Käufe werden geprüft …");
+    if (!sendIOSMessage("restoreAnnualAccess", { userId: account.id })) setBusy("");
+  }
+
   return (
     <main className="access-shell">
       <header className="access-topbar">
@@ -541,7 +613,27 @@ function AccessScreen({ account, onActivated, onLogout }) {
       )}
 
       <section className={`access-options ${busy === "payment" ? "access-options--waiting" : ""}`.trim()}>
-        {isAndroidApp ? (
+        {appPlatform === "ios" ? (
+          <article className="access-option access-option--purchase">
+            <span className="access-badge">Apple-Jahreszugang</span>
+            <h2>365 Tage vollständig lernen</h2>
+            {(applePrice || priceLabel) && <strong className="access-price">{applePrice || priceLabel}</strong>}
+            <ul>
+              <li>Alle 1.027 offiziellen Fragen</li>
+              <li>Erklärungen, Bilder und Fehlertraining</li>
+              <li>Prüfungssimulationen und Lernstand</li>
+              <li>Keine automatische Verlängerung</li>
+            </ul>
+            <button className="primary-button full-button" type="button" disabled={Boolean(busy)} onClick={purchaseWithApple}>
+              {busy === "apple-purchase" || busy === "apple-confirm" ? "Apple-Kauf wird verarbeitet …" : "Jahreszugang mit Apple kaufen"}
+              <span>→</span>
+            </button>
+            <button className="payment-recheck-button" type="button" disabled={Boolean(busy)} onClick={restoreApplePurchase}>
+              {busy === "apple-restore" ? "Käufe werden wiederhergestellt …" : "Früheren Apple-Kauf wiederherstellen"}
+            </button>
+            <small>Einmaliger Zugang für 365 Tage. Keine automatische Verlängerung.</small>
+          </article>
+        ) : appPlatform === "android" ? (
           <article className="access-option access-option--purchase">
             <span className="access-badge">Jahreszugang</span>
             <h2>Zugang über unsere Website</h2>
@@ -579,7 +671,7 @@ function AccessScreen({ account, onActivated, onLogout }) {
         </article>
         )}
 
-        <article className="access-option">
+        {appPlatform !== "ios" && <article className="access-option">
           <span className="access-badge access-badge--mint">Freischaltcode</span>
           <h2>Code von der Angelschule einlösen</h2>
           <p>Du hast über einen Kurs, eine Aktion oder direkt von uns einen kostenlosen Zugang erhalten? Gib deinen persönlichen Code hier ein.</p>
@@ -592,7 +684,7 @@ function AccessScreen({ account, onActivated, onLogout }) {
             </button>
           </form>
           <p className="access-help">Noch keinen Code? Kostenlose Freischaltungen vergibt die Angelschule Bayern gezielt an berechtigte Teilnehmer und Partner.</p>
-        </article>
+        </article>}
       </section>
 
       {(error || notice) && (

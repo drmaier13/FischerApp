@@ -1,4 +1,5 @@
 node_modules/
+.tooling/
 .next/
 .open-next/
 out/
@@ -16,6 +17,8 @@ fischerklar-sites-build.tar.gz
 supabase/.temp/
 android/.gradle/
 android/local.properties
+android/keystore.properties
 android/**/build/
 android/*.jks
 android/*.keystore
+ios/DerivedData/
