@@ -1,10 +1,12 @@
 import { LegalPage } from "@/app/legal-layout";
+import { DeleteAccountPanel } from "@/app/konto-loeschen/DeleteAccountPanel";
 
 export const metadata = { title: "Konto löschen | Angelschule Bayern – PrüfungsApp" };
 
 export default function KontoLoeschenPage() {
   return (
     <LegalPage eyebrow="Deine Daten" title="Lernkonto und Daten löschen" intro="Du kannst jederzeit die Löschung deines Lernkontos und des dazu gespeicherten Lernstands verlangen.">
+      <DeleteAccountPanel />
       <section>
         <h2>So stellst du den Löschantrag</h2>
         <ol>

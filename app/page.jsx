@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   clearCheckoutAttempt,
+  confirmAnnualCheckout,
   consumeTrialQuestion,
   currentAccount,
+  deleteCurrentAccount,
   loadExamHistory,
   loadLearningState,
   loginAccount,
@@ -18,6 +20,7 @@ import {
   startAnnualCheckout,
   subscribeToAccount,
   updateAccountPassword,
+  verifyApplePurchase,
 } from "@/lib/local-account";
 import { appPath } from "@/lib/app-path";
 
@@ -374,9 +377,76 @@ function AccessScreen({ account, onActivated, onLogout }) {
   const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "1";
   const isExpired = account.accessExpired;
   const trialCompleted = account.trialCompleted;
+  const [appPlatform, setAppPlatform] = useState("");
+  const [applePrice, setApplePrice] = useState("");
+
+  function sendIOSMessage(action, detail = {}) {
+    const bridge = window.webkit?.messageHandlers?.fischerPurchase;
+    if (!bridge) {
+      setError("Die Apple-Kaufabwicklung ist gerade nicht verfügbar. Bitte starte die App neu.");
+      return false;
+    }
+    bridge.postMessage({ action, ...detail });
+    return true;
+  }
 
   useEffect(() => {
-    const payment = new URLSearchParams(window.location.search).get("payment");
+    const query = new URLSearchParams(window.location.search);
+    if (/\bFischerKlarIOS\//.test(window.navigator.userAgent) || query.get("platform") === "ios") {
+      setAppPlatform("ios");
+    } else if (/\bFischerKlarAndroid\//.test(window.navigator.userAgent) || query.get("platform") === "android") {
+      setAppPlatform("android");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (appPlatform !== "ios") return undefined;
+
+    const productHandler = (event) => {
+      if (event.detail?.price) setApplePrice(event.detail.price);
+    };
+    const purchaseHandler = async (event) => {
+      const detail = event.detail || {};
+      if (detail.userId && detail.userId.toLowerCase() !== account.id.toLowerCase()) return;
+      if (detail.status === "cancelled") {
+        setBusy("");
+        setNotice("Der Kauf wurde nicht abgeschlossen. Dein Konto bleibt unverändert.");
+        return;
+      }
+      if (detail.status === "error") {
+        setBusy("");
+        setError(detail.message || "Der Apple-Kauf konnte nicht abgeschlossen werden.");
+        return;
+      }
+      if (!detail.signedTransaction) return;
+
+      setBusy("apple-confirm");
+      setError("");
+      setNotice("Apple hat den Kauf bestätigt. Dein Jahreszugang wird freigeschaltet …");
+      try {
+        const nextAccount = await verifyApplePurchase(detail.signedTransaction);
+        onActivated(nextAccount);
+      } catch (caught) {
+        setNotice("");
+        setError(caught.message || "Der Apple-Kauf konnte nicht deinem Lernkonto zugeordnet werden.");
+      } finally {
+        setBusy("");
+      }
+    };
+
+    window.addEventListener("fischer:apple-product", productHandler);
+    window.addEventListener("fischer:apple-purchase-result", purchaseHandler);
+    sendIOSMessage("productInfo");
+    return () => {
+      window.removeEventListener("fischer:apple-product", productHandler);
+      window.removeEventListener("fischer:apple-purchase-result", purchaseHandler);
+    };
+  }, [account.id, appPlatform, onActivated]);
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const payment = query.get("payment");
+    const sessionId = query.get("session_id");
     if (!payment) {
       clearCheckoutAttempt();
       return undefined;
@@ -397,7 +467,9 @@ function AccessScreen({ account, onActivated, onLogout }) {
     const check = async () => {
       attempts += 1;
       try {
-        const nextAccount = await refreshAccountAccess();
+        const nextAccount = attempts === 1
+          ? await confirmAnnualCheckout(sessionId)
+          : await refreshAccountAccess();
         if (!active) return;
         if (nextAccount?.hasAccess) {
           clearCheckoutAttempt();
@@ -413,7 +485,7 @@ function AccessScreen({ account, onActivated, onLogout }) {
       } else if (active) {
         setBusy("");
         setNotice("");
-        setError("Die Zahlung wurde bestätigt, aber die Freischaltung braucht noch etwas Zeit. Bitte lade die Seite in einer Minute erneut.");
+        setError("Die Zahlung wurde bestätigt, aber noch nicht deinem Konto zugeordnet. Du benötigst keinen Freischaltcode. Nutze bitte unten „Zahlung erneut prüfen“.");
       }
     };
 
@@ -455,6 +527,63 @@ function AccessScreen({ account, onActivated, onLogout }) {
     }
   }
 
+  async function recheckPurchase() {
+    setBusy("reconcile");
+    setError("");
+    setNotice("Deine letzte Bestellung wird direkt bei Stripe geprüft …");
+    try {
+      const nextAccount = await confirmAnnualCheckout();
+      if (!nextAccount?.hasAccess) {
+        setNotice("");
+        setError("Für dieses Lernkonto wurde noch keine bezahlte Bestellung gefunden. Falls du gerade erst bezahlt hast, versuche es bitte in einer Minute erneut.");
+        return;
+      }
+      clearCheckoutAttempt();
+      setNotice(`Der Jahreszugang ist bis zum ${formatAccessDate(nextAccount.accessExpiresAt)} freigeschaltet.`);
+      onActivated(nextAccount);
+    } catch (caught) {
+      setNotice("");
+      setError(caught.message || "Die Zahlung konnte gerade nicht geprüft werden.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function recheckAndroidAccess() {
+    setBusy("android-reconcile");
+    setError("");
+    setNotice("Dein Lernkonto wird erneut geprüft …");
+    try {
+      const nextAccount = await refreshAccountAccess();
+      if (!nextAccount?.hasAccess) {
+        setNotice("");
+        setError("Für dieses Lernkonto ist noch kein Jahreszugang freigeschaltet. Wenn du gerade auf unserer Website bezahlt hast, versuche es bitte in einer Minute erneut.");
+        return;
+      }
+      setNotice(`Der Jahreszugang ist bis zum ${formatAccessDate(nextAccount.accessExpiresAt)} freigeschaltet.`);
+      onActivated(nextAccount);
+    } catch (caught) {
+      setNotice("");
+      setError(caught.message || "Der Zugang konnte gerade nicht geprüft werden.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  function purchaseWithApple() {
+    setBusy("apple-purchase");
+    setError("");
+    setNotice("");
+    if (!sendIOSMessage("purchaseAnnualAccess", { userId: account.id })) setBusy("");
+  }
+
+  function restoreApplePurchase() {
+    setBusy("apple-restore");
+    setError("");
+    setNotice("Deine früheren Apple-Käufe werden geprüft …");
+    if (!sendIOSMessage("restoreAnnualAccess", { userId: account.id })) setBusy("");
+  }
+
   return (
     <main className="access-shell">
       <header className="access-topbar">
@@ -473,7 +602,50 @@ function AccessScreen({ account, onActivated, onLogout }) {
         {isExpired && <p className="access-previous-date">Bisher freigeschaltet bis <strong>{formatAccessDate(account.accessExpiresAt)}</strong></p>}
       </section>
 
-      <section className="access-options">
+      {busy === "payment" && (
+        <section className="payment-confirmation-card" aria-live="polite">
+          <span className="payment-confirmation-spinner" aria-hidden="true">✓</span>
+          <div>
+            <strong>Zahlung erfolgreich</strong>
+            <p>Dein Jahreszugang wird automatisch diesem Lernkonto zugeordnet. Ein Freischaltcode ist dafür nicht erforderlich.</p>
+          </div>
+        </section>
+      )}
+
+      <section className={`access-options ${busy === "payment" ? "access-options--waiting" : ""}`.trim()}>
+        {appPlatform === "ios" ? (
+          <article className="access-option access-option--purchase">
+            <span className="access-badge">Apple-Jahreszugang</span>
+            <h2>365 Tage vollständig lernen</h2>
+            {(applePrice || priceLabel) && <strong className="access-price">{applePrice || priceLabel}</strong>}
+            <ul>
+              <li>Alle 1.027 offiziellen Fragen</li>
+              <li>Erklärungen, Bilder und Fehlertraining</li>
+              <li>Prüfungssimulationen und Lernstand</li>
+              <li>Keine automatische Verlängerung</li>
+            </ul>
+            <button className="primary-button full-button" type="button" disabled={Boolean(busy)} onClick={purchaseWithApple}>
+              {busy === "apple-purchase" || busy === "apple-confirm" ? "Apple-Kauf wird verarbeitet …" : "Jahreszugang mit Apple kaufen"}
+              <span>→</span>
+            </button>
+            <button className="payment-recheck-button" type="button" disabled={Boolean(busy)} onClick={restoreApplePurchase}>
+              {busy === "apple-restore" ? "Käufe werden wiederhergestellt …" : "Früheren Apple-Kauf wiederherstellen"}
+            </button>
+            <small>Einmaliger Zugang für 365 Tage. Keine automatische Verlängerung.</small>
+          </article>
+        ) : appPlatform === "android" ? (
+          <article className="access-option access-option--purchase">
+            <span className="access-badge">Jahreszugang</span>
+            <h2>Zugang über unsere Website</h2>
+            {priceLabel && <strong className="access-price">{priceLabel}</strong>}
+            <p>Öffne außerhalb dieser App die Website <strong>angelschule.bayern/app</strong> und melde dich dort mit demselben Lernkonto an. Nach dem Kauf über Stripe wird dein Zugang hier automatisch erkannt.</p>
+            <button className="primary-button full-button" type="button" disabled={Boolean(busy)} onClick={recheckAndroidAccess}>
+              {busy === "android-reconcile" ? "Zugang wird geprüft …" : "Zugang erneut prüfen"}
+              <span>→</span>
+            </button>
+            <small>In dieser App selbst findet kein Kauf statt.</small>
+          </article>
+        ) : (
         <article className="access-option access-option--purchase">
           <span className="access-badge">Jahreszugang</span>
           <h2>365 Tage vollständig lernen</h2>
@@ -493,9 +665,13 @@ function AccessScreen({ account, onActivated, onLogout }) {
             <span>→</span>
           </button>
           <small>Die Zahlung wird sicher über Stripe abgewickelt.</small>
+          <button className="payment-recheck-button" type="button" disabled={Boolean(busy)} onClick={recheckPurchase}>
+            {busy === "reconcile" ? "Zahlung wird geprüft …" : "Bereits bezahlt? Zahlung erneut prüfen"}
+          </button>
         </article>
+        )}
 
-        <article className="access-option">
+        {appPlatform !== "ios" && <article className="access-option">
           <span className="access-badge access-badge--mint">Freischaltcode</span>
           <h2>Code von der Angelschule einlösen</h2>
           <p>Du hast über einen Kurs, eine Aktion oder direkt von uns einen kostenlosen Zugang erhalten? Gib deinen persönlichen Code hier ein.</p>
@@ -508,7 +684,7 @@ function AccessScreen({ account, onActivated, onLogout }) {
             </button>
           </form>
           <p className="access-help">Noch keinen Code? Kostenlose Freischaltungen vergibt die Angelschule Bayern gezielt an berechtigte Teilnehmer und Partner.</p>
-        </article>
+        </article>}
       </section>
 
       {(error || notice) && (
@@ -881,6 +1057,7 @@ function QuizScreen({ account, session, learning, onUpdateLearning, onDashboard,
 
 export default function Home() {
   const [account, setAccount] = useState(null);
+  const [accountReady, setAccountReady] = useState(false);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [payload, setPayload] = useState(null);
   const [learning, setLearning] = useState(null);
@@ -895,10 +1072,16 @@ export default function Home() {
     if (querySignalsRecovery || hashSignalsRecovery) setPasswordRecovery(true);
     currentAccount()
       .then((nextAccount) => {
-        if (active) setAccount(nextAccount);
+        if (active) {
+          setAccount(nextAccount);
+          setAccountReady(true);
+        }
       })
       .catch((error) => {
-        if (active) setLoadError(error.message);
+        if (active) {
+          setLoadError(error.message);
+          setAccountReady(true);
+        }
       });
     const unsubscribe = subscribeToAccount((nextAccount, event) => {
       if (active) {
@@ -906,18 +1089,34 @@ export default function Home() {
         setAccount(nextAccount);
       }
     });
-    fetch(appPath("/data/questions.json"))
-      .then((response) => {
-        if (!response.ok) throw new Error("Fragen konnten nicht geladen werden.");
-        return response.json();
-      })
-      .then(setPayload)
-      .catch((error) => setLoadError(error.message));
     return () => {
       active = false;
       unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!account?.canLearn || payload) return undefined;
+
+    const controller = new AbortController();
+    let active = true;
+    fetch(appPath("/data/questions.json"), { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Fragen konnten nicht geladen werden.");
+        return response.json();
+      })
+      .then((nextPayload) => {
+        if (active) setPayload(nextPayload);
+      })
+      .catch((error) => {
+        if (active && error.name !== "AbortError") setLoadError(error.message);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [account?.canLearn, payload]);
 
   useEffect(() => {
     let active = true;
@@ -1022,15 +1221,17 @@ export default function Home() {
   async function logout() {
     await logoutAccount();
     setAccount(null);
+    setPayload(null);
     setSession(null);
     setExamHistory(null);
   }
 
   if (loadError) return <main className="empty-shell"><div><h1>Die App konnte nicht vollständig geladen werden.</h1><p>{loadError}</p></div></main>;
-  if (!payload) return <main className="loading-shell"><FishMark /><span>Fragenkatalog wird vorbereitet …</span></main>;
   if (passwordRecovery) return <LoginScreen recoveryMode onAuthenticated={(nextAccount) => { setPasswordRecovery(false); setAccount(nextAccount); }} />;
+  if (!accountReady) return <main className="loading-shell"><FishMark /><span>Lernkonto wird vorbereitet …</span></main>;
   if (!account) return <LoginScreen onAuthenticated={setAccount} />;
   if (!account.canLearn) return <AccessScreen account={account} onActivated={setAccount} onLogout={logout} />;
+  if (!payload) return <main className="loading-shell"><FishMark /><span>Fragenkatalog wird vorbereitet …</span></main>;
   if (!learning || !examHistory) return <main className="loading-shell"><FishMark /><span>Lernstand wird geladen …</span></main>;
   if (session) return <QuizScreen key={session.createdAt} account={account} session={session} learning={learning} onUpdateLearning={updateLearning} onDashboard={() => setSession(null)} onRestart={() => buildSession(session.spec)} onSaveExam={recordExam} onConsumeQuestion={consumeQuestion} />;
   return <Dashboard account={account} questions={payload.questions} learning={learning} examHistory={examHistory} onStart={buildSession} onLogout={logout} />;

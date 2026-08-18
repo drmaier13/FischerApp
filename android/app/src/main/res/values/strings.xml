@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fischerprüfung Bayern</string>
+    <string name="no_app_for_link">Dieser Link kann auf dem Gerät nicht geöffnet werden.</string>
+    <string name="app_load_error_title">Die App konnte nicht geladen werden</string>
+    <string name="app_load_error_message">Bitte prüfe deine Internetverbindung und versuche es erneut.</string>
+    <string name="retry">Erneut versuchen</string>
+</resources>

@@ -3,3 +3,11 @@ project_id = "zwuajbdrxlilxewrziri"
 [functions.stripe-webhook]
 verify_jwt = false
 
+[functions.confirm-checkout-session]
+verify_jwt = true
+
+[functions.verify-apple-purchase]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true

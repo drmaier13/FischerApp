@@ -8,7 +8,7 @@ export default function ImpressumPage() {
       <section>
         <h2>Angaben gemäß § 5 DDG</h2>
         <address>
-          Herbert Maier<br />
+          Felix Pröller<br />
           Angelschule Bayern<br />
           Heckenweg 8<br />
           83370 Seeon<br />

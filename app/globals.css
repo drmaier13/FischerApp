@@ -110,6 +110,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(238, 120, 95
 .access-option .access-help { margin: 16px 0 0; color: #879796; font-size: 10px; }
 .access-message { max-width: 1000px; margin: 0 auto 20px; text-align: center; }
 .access-shell > .app-legal-links { justify-content: center; max-width: 1000px; margin: 27px auto 0; }
+.payment-confirmation-card { display: flex; align-items: center; gap: 17px; max-width: 680px; margin: 0 auto 24px; padding: 24px 27px; border: 1px solid #b9d9ce; border-radius: 16px; background: #edf7f3; box-shadow: 0 14px 38px rgba(20, 62, 68, .07); }
+.payment-confirmation-card strong { color: var(--navy); font-family: Georgia, serif; font-size: 23px; font-weight: 500; }
+.payment-confirmation-card p { margin: 5px 0 0; color: #557270; font-size: 13px; line-height: 1.55; }
+.payment-confirmation-spinner { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: var(--good); color: white; font-size: 19px; font-weight: 900; }
+.access-options--waiting { display: none; }
+.payment-recheck-button { align-self: center; margin-top: 12px; padding: 3px 0; border: 0; border-bottom: 1px solid currentColor; cursor: pointer; background: transparent; color: var(--teal); font-size: 10px; font-weight: 800; }
+.payment-recheck-button:disabled { cursor: wait; opacity: .55; }
 
 /* Access administration */
 .admin-login-shell { display: grid; min-height: 100vh; padding: 24px; place-items: center; background: radial-gradient(circle at 20% 10%, rgba(42, 123, 120, .15), transparent 30%), var(--cream); }
