@@ -176,6 +176,22 @@ function LoginScreen({ onAuthenticated, recoveryMode = false }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const priceLabel = process.env.NEXT_PUBLIC_ANNUAL_PRICE_LABEL || "14,90 € inkl. 19 % MwSt.";
+  const [appPlatform, setAppPlatform] = useState("");
+  const [applePrice, setApplePrice] = useState("");
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const isIOS = /\bFischerKlarIOS\//.test(window.navigator.userAgent) || query.get("platform") === "ios";
+    if (!isIOS) return undefined;
+
+    setAppPlatform("ios");
+    const productHandler = (event) => {
+      if (event.detail?.price) setApplePrice(event.detail.price);
+    };
+    window.addEventListener("fischer:apple-product", productHandler);
+    window.webkit?.messageHandlers?.fischerPurchase?.postMessage({ action: "productInfo" });
+    return () => window.removeEventListener("fischer:apple-product", productHandler);
+  }, []);
 
   useEffect(() => {
     if (recoveryMode) setMode("reset");
@@ -301,11 +317,11 @@ function LoginScreen({ onAuthenticated, recoveryMode = false }) {
                 ? "Melde dich an und lerne genau dort weiter, wo du aufgehört hast."
                 : "Erstelle dein persönliches Lernkonto und starte direkt mit der kostenlosen Testphase."}</p>
 
-          {!isReset && !isForgotten && <div className="login-offer" aria-label={`100 Fragen kostenlos testen. Jahreszugang danach ${priceLabel}.`}>
+          {!isReset && !isForgotten && <div className="login-offer" aria-label={`100 Fragen kostenlos testen. Jahreszugang danach ${appPlatform === "ios" ? applePrice || "zum im App Store angezeigten Preis" : priceLabel}.`}>
             <span>100</span>
             <div>
               <strong>Fragen kostenlos testen</strong>
-              <small>Jahreszugang danach: {priceLabel} · 365 Tage · keine automatische Verlängerung</small>
+              <small>Jahreszugang danach: {appPlatform === "ios" ? applePrice || "Preis im App Store" : priceLabel} · 365 Tage · keine automatische Verlängerung</small>
             </div>
           </div>}
 
