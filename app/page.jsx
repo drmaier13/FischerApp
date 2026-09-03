@@ -786,6 +786,7 @@ function ExamReadinessPanel({ history, onStartExam, canStartExam = true }) {
 }
 
 function Dashboard({ account, questions, learning, examHistory, onStart, onLogout }) {
+  const [accountOpen, setAccountOpen] = useState(false);
   const progressEntries = Object.values(learning.progress);
   const attempts = progressEntries.reduce((sum, item) => sum + item.attempts, 0);
   const correct = progressEntries.reduce((sum, item) => sum + item.correct, 0);
@@ -824,13 +825,13 @@ function Dashboard({ account, questions, learning, examHistory, onStart, onLogou
           <span>Schon gewusst?</span>
           <p>Kurze, regelmäßige Einheiten festigen Wissen besser als ein langer Lernmarathon.</p>
         </div>
-        <button className="account-button" onClick={onLogout}><span>{account.name.slice(0, 1).toUpperCase()}</span><div><strong>{account.name}</strong><small>{isTrial ? `Testversion · noch ${account.trialRemaining} Fragen` : `Freigeschaltet bis ${formatAccessDate(account.accessExpiresAt)}`}</small></div><b>↗</b></button>
+        <button type="button" className="account-button" onClick={() => setAccountOpen(true)} aria-haspopup="dialog" aria-expanded={accountOpen}><span>{account.name.slice(0, 1).toUpperCase()}</span><div><strong>{account.name}</strong><small>{isTrial ? `Testversion · noch ${account.trialRemaining} Fragen` : `Freigeschaltet bis ${formatAccessDate(account.accessExpiresAt)}`}</small></div><b>›</b></button>
       </aside>
 
       <main className="dashboard">
         <header className="dashboard-header">
           <div><span className="eyebrow">Fischerprüfung Bayern 2026</span><h1>Servus, {account.name}!</h1><p>Bereit für die nächste Lerneinheit?</p></div>
-          <div className="header-actions"><span className="streak">🔥 {learning.streak.days || 0} {(learning.streak.days || 0) === 1 ? "Tag" : "Tage"}</span><button className="avatar" onClick={onLogout} title="Abmelden">{account.name.slice(0, 1).toUpperCase()}</button></div>
+          <div className="header-actions"><span className="streak">🔥 {learning.streak.days || 0} {(learning.streak.days || 0) === 1 ? "Tag" : "Tage"}</span><button type="button" className="avatar" onClick={() => setAccountOpen(true)} title="Profil öffnen" aria-label={`Profil von ${account.name} öffnen`} aria-haspopup="dialog" aria-expanded={accountOpen}>{account.name.slice(0, 1).toUpperCase()}</button></div>
         </header>
 
         {isTrial && (
@@ -880,6 +881,25 @@ function Dashboard({ account, questions, learning, examHistory, onStart, onLogou
 
         <footer><p>Fragenkatalog 2026 · Lerninhalte und Erklärungen © Angelschule Bayern</p><LegalLinks /></footer>
       </main>
+      {accountOpen && (
+        <div className="account-dialog-backdrop" onClick={() => setAccountOpen(false)}>
+          <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-dialog-title" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="account-dialog-close" onClick={() => setAccountOpen(false)} aria-label="Profil schließen">×</button>
+            <span className="account-dialog-avatar" aria-hidden="true">{account.name.slice(0, 1).toUpperCase()}</span>
+            <span className="eyebrow">Dein Profil</span>
+            <h2 id="account-dialog-title">{account.name}</h2>
+            <p>{account.email}</p>
+            <div className="account-dialog-access">
+              <small>Zugangsstatus</small>
+              <strong>{isTrial ? `Testversion · noch ${account.trialRemaining} Fragen` : `Freigeschaltet bis ${formatAccessDate(account.accessExpiresAt)}`}</strong>
+            </div>
+            <div className="account-dialog-actions">
+              <button type="button" className="secondary-button" onClick={() => setAccountOpen(false)}>Zurück zur Übersicht</button>
+              <button type="button" className="account-logout-button" onClick={onLogout}>Abmelden</button>
+            </div>
+          </section>
+        </div>
+      )}
       <nav className="mobile-nav"><button className="active"><span>⌂</span>Start</button><button onClick={() => onStart({ type: "learn" })}><span>◉</span>Lernen</button><button disabled={!canStartExam} onClick={() => onStart({ type: "exam" })}><span>✓</span>Prüfung</button><button onClick={() => onStart({ type: "favorites" })}><span>☆</span>Merken</button></nav>
     </div>
   );

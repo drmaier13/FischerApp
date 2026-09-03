@@ -225,6 +225,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(238, 120, 95
 .header-actions { display: flex; align-items: center; gap: 13px; }
 .streak { padding: 9px 13px; border: 1px solid #e3ddd0; border-radius: 999px; background: #fffaf0; color: #8c6633; font-size: 12px; font-weight: 750; }
 .avatar { cursor: pointer; }
+.account-dialog-backdrop { position: fixed; z-index: 40; inset: 0; display: grid; padding: 22px; place-items: center; background: rgba(8, 35, 41, .48); backdrop-filter: blur(5px); }
+.account-dialog { position: relative; width: min(100%, 420px); padding: 34px; border: 1px solid #dce5e1; border-radius: 19px; background: white; box-shadow: 0 24px 70px rgba(8, 35, 41, .24); text-align: center; }
+.account-dialog-close { position: absolute; top: 14px; right: 14px; display: grid; width: 36px; height: 36px; padding: 0; place-items: center; border: 0; border-radius: 50%; cursor: pointer; background: #edf2ef; color: var(--navy); font-size: 24px; line-height: 1; }
+.account-dialog-avatar { display: grid; width: 68px; height: 68px; margin: 0 auto 18px; place-items: center; border-radius: 50%; background: var(--navy); color: white; font-family: Georgia, serif; font-size: 28px; }
+.account-dialog .eyebrow { display: block; margin-bottom: 7px; }
+.account-dialog h2 { margin: 0; color: var(--navy); font-family: Georgia, serif; font-size: 30px; font-weight: 500; }
+.account-dialog > p { margin: 7px 0 22px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.account-dialog-access { display: flex; flex-direction: column; gap: 5px; padding: 15px 17px; border-radius: 12px; background: #edf4f1; text-align: left; }
+.account-dialog-access small { color: var(--teal); font-size: 9px; font-weight: 850; letter-spacing: 1px; text-transform: uppercase; }
+.account-dialog-access strong { color: var(--navy); font-size: 13px; }
+.account-dialog-actions { display: grid; gap: 9px; margin-top: 22px; }
+.account-dialog-actions .secondary-button, .account-logout-button { width: 100%; min-height: 46px; border-radius: 10px; cursor: pointer; font-weight: 800; }
+.account-logout-button { border: 1px solid #e5c7c1; background: #fff7f5; color: #a64838; }
 .trial-banner { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin: 0 0 16px; padding: 18px 22px; border: 1px solid #edc8bf; border-radius: 15px; background: linear-gradient(120deg, #fff7f4, #ffffff); box-shadow: 0 7px 22px rgba(84, 54, 46, .05); }
 .trial-banner .eyebrow { margin-bottom: 4px; }
 .trial-banner strong { display: block; color: var(--navy); font-family: Georgia, serif; font-size: 23px; font-weight: 500; }
@@ -506,6 +519,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(238, 120, 95
   .dashboard { padding: 27px 18px 100px; }
   .dashboard-header h1 { font-size: 29px; }
   .dashboard-header .eyebrow { display: none; }
+  .account-dialog { padding: 30px 22px 24px; }
+  .account-dialog .eyebrow { display: block; }
   .trial-banner { align-items: flex-start; padding: 16px; }
   .trial-banner strong { font-size: 20px; }
   .streak { display: none; }
