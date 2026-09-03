@@ -8,7 +8,7 @@ export default function WiderrufPage() {
       <section>
         <h2>Widerrufsrecht</h2>
         <p>Du hast das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des Vertragsschlusses.</p>
-        <p>Um dein Widerrufsrecht auszuüben, musst du uns – Herbert Maier, Angelschule Bayern, Heckenweg 8, 83370 Seeon, Telefon +49 8624 4837, E-Mail <a href="mailto:info@angelschule.bayern">info@angelschule.bayern</a> – mittels einer eindeutigen Erklärung über deinen Entschluss informieren. Du kannst dafür das unten stehende Muster verwenden; vorgeschrieben ist es nicht.</p>
+        <p>Um dein Widerrufsrecht auszuüben, musst du uns – Felix Pröller, Angelschule Bayern, Heckenweg 8, 83370 Seeon, Telefon +49 8624 4837, E-Mail <a href="mailto:info@angelschule.bayern">info@angelschule.bayern</a> – mittels einer eindeutigen Erklärung über deinen Entschluss informieren. Du kannst dafür das unten stehende Muster verwenden; vorgeschrieben ist es nicht.</p>
         <p>Zur Wahrung der Frist reicht es aus, dass du die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absendest.</p>
       </section>
 
@@ -26,7 +26,7 @@ export default function WiderrufPage() {
       <section>
         <h2>Muster-Widerrufsformular</h2>
         <div className="legal-template">
-          <p>An Herbert Maier, Angelschule Bayern, Heckenweg 8, 83370 Seeon, E-Mail: info@angelschule.bayern</p>
+          <p>An Felix Pröller, Angelschule Bayern, Heckenweg 8, 83370 Seeon, E-Mail: info@angelschule.bayern</p>
           <p>Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über die Nutzung der Angelschule Bayern – PrüfungsApp.</p>
           <p>Bestellt am: ____________________</p>
           <p>Name: __________________________</p>

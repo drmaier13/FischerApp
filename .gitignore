@@ -1,7 +1,10 @@
 node_modules/
+.tooling/
 .next/
 .open-next/
 out/
+dist/
+outputs/
 ftp-preview/
 .wrangler/
 .dev.vars
@@ -14,3 +17,11 @@ extracted/
 .site-git/
 fischerklar-sites-build.tar.gz
 supabase/.temp/
+android/.gradle/
+android/local.properties
+android/keystore.properties
+android/**/build/
+android/*.jks
+android/*.keystore
+/.ftp-deploy-password.tmp
+ios/DerivedData/

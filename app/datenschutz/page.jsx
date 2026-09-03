@@ -8,7 +8,7 @@ export default function DatenschutzPage() {
       <section>
         <h2>1. Verantwortlicher</h2>
         <address>
-          Herbert Maier, Angelschule Bayern<br />
+          Felix Pröller, Angelschule Bayern<br />
           Heckenweg 8, 83370 Seeon<br />
           Telefon: <a href="tel:+4986244837">+49 8624 4837</a><br />
           E-Mail: <a href="mailto:info@angelschule.bayern">info@angelschule.bayern</a>
